@@ -1,0 +1,14 @@
+# 聊天助手 FastAPI 服务依赖（当前环境实测版本写在注释里，安装时不必指定）
+# pip install -r requirements.txt
+# 或 uv pip install --python <venv路径> -r requirements.txt
+
+fastapi>=0.115          # 实测 0.165.0
+uvicorn>=0.30           # 实测 0.55.0
+langchain>=1.0          # 实测 1.5.2
+langchain-core>=0.3     # 实测 1.8.5
+langchain-openai>=1.0   # 实测 1.8.5
+langchain-ollama>=1.0   # 实测 1.2.0
+openai>=1.0             # 实测 3.60.0
+ollama>=0.4             # 实测 0.6.3
+python-dotenv>=1.0      # 实测 1.2.4
+pydantic>=2.0           # 实测 2.14.4
