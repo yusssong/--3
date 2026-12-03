@@ -8,7 +8,7 @@ from typing import TypedDict, Annotated
 from langchain_ollama import ChatOllama
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.tools import tool
-from langchain_core.messages import HumanMessage, AnyMessage
+from langchain_core.messages import HumanMessage, ToolMessage, AnyMessage
 
 from pydantic import BaseModel, Field
 
@@ -49,6 +49,18 @@ def add(a: int, b: int) -> int:
 
 
 # ---------- 子 Agent：一张最小 agent 子图 ----------
+MAX_TOOL_ROUNDS = 2   # 本轮最多调几次工具，防止小模型反复调同一组参数
+
+
+def tool_rounds(messages):
+    """统计本轮（最后一条 HumanMessage 之后）已经执行了几次工具"""
+    start = 0
+    for i, m in enumerate(messages):
+        if isinstance(m, HumanMessage):
+            start = i
+    return sum(1 for m in messages[start:] if isinstance(m, ToolMessage))
+
+
 def build_agent(name: str, prompt_text: str, tools: list | None = None):
     """START → agent →(有 tool_calls)→ tool_node → agent ／ 没有 → END"""
     tools = tools or []
@@ -59,6 +71,12 @@ def build_agent(name: str, prompt_text: str, tools: list | None = None):
         MessagesPlaceholder(variable_name="messages"),
     ])
     chain = prompt | model_with_tools
+
+    # 收尾用不绑工具的模型
+    final_chain = ChatPromptTemplate.from_messages([
+        ("system", prompt_text + "\n不要再调用工具，直接用一句中文给出最终答案。"),
+        MessagesPlaceholder(variable_name="messages"),
+    ]) | model
 
     def agent(state: MessagesState):
         response = chain.invoke({"messages": state["messages"]})
@@ -73,9 +91,20 @@ def build_agent(name: str, prompt_text: str, tools: list | None = None):
                 print(f"  [{name} 调用工具] {tc['name']}({tc['args']})")
         return {"messages": [response]}
 
+    def final(state: MessagesState):
+        msgs = list(state["messages"])
+        # 最后一条带着 tool_calls，补上配对 ToolMessage，否则模板会报错
+        for tc in msgs[-1].tool_calls:
+            msgs.append(ToolMessage(content="工具已执行", tool_call_id=tc["id"]))
+        return {"messages": [final_chain.invoke({"messages": msgs})]}
+
     def route(state: MessagesState):
         last = state["messages"][-1]
-        return "tool_node" if getattr(last, "tool_calls", None) else END
+        if not getattr(last, "tool_calls", None):
+            return END
+        if tool_rounds(state["messages"]) >= MAX_TOOL_ROUNDS:
+            return "final"
+        return "tool_node"
 
     sub = StateGraph(MessagesState)
     sub.add_node("agent", agent)
@@ -83,8 +112,10 @@ def build_agent(name: str, prompt_text: str, tools: list | None = None):
 
     if tools:
         sub.add_node("tool_node", ToolNode(tools=tools))
-        sub.add_conditional_edges("agent", route, ["tool_node", END])
+        sub.add_node("final", final)
+        sub.add_conditional_edges("agent", route, ["tool_node", "final", END])
         sub.add_edge("tool_node", "agent")
+        sub.add_edge("final", END)
     else:
         sub.add_edge("agent", END)
 
@@ -180,7 +211,7 @@ compiled_graph = main_graph.compile(checkpointer=InMemorySaver())
 
 # 出图（要联网，失败就打印源码）
 try:
-    compiled_graph.get_graph().draw_mermaid_png(output_file_path="test11_main.png")
+    compiled_graph.get_graph().draw_mermaid_png(output_file_path="test10_work_main.png")
 except Exception as e:
     print(f"[画图失败] {e}")
 
