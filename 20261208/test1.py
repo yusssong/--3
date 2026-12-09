@@ -80,9 +80,9 @@ def retry_tool(request: ToolCallRequest,handler: Callable[[ToolCallRequest], Too
     user_id = context.get("user_id")
     # if 用户&工具 in 黑名单 
     if user_id in BLOCKED_TOOLS and request.tool_name in BLOCKED_TOOLS[user_id]:
-        # 与AIMessage.toolcall的id对应
+        #  ToolMessage的tool_call_id与AIMessage.toolcall的id对应
         return ToolMessage(content="工具被禁止调用",tool_call_id=request.tool_call_id)
-
+    error_count = 0
     for _ in range(3):
         try:
             res = handler(request)
@@ -90,17 +90,19 @@ def retry_tool(request: ToolCallRequest,handler: Callable[[ToolCallRequest], Too
         except Exception as e:
             error_count += 1
             if error_count >= 3:
-                return ToolMessage(content=e,tool_call_id=request.tool_call_id)
+                return ToolMessage(content=str(e),tool_call_id=request.tool_call_id)
 
                 
             continue
-
+# 3.dynamic_prompt：动态提示词
+# 默认用这个提示词
 @dynamic_prompt
 def system_prompt(request: ModelRequest) -> str:
     print(request)
     return "你是一个数学老师，请根据用户的问题给出答案"
 
-
+# 4.summarization_middleware：对话摘要
+# trigger：触发条件达到10条消息，keep：保留最近4条，剩下6条摘要
 summarization_middleware = SummarizationMiddleware(model=model_qwen,trigger=("messages", 10),keep=("messages", 4))
 
 agent = create_agent(

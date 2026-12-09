@@ -146,12 +146,14 @@ def _final_text(messages: list) -> str:
 
 
 @tool
+# 主agent调用task，由task去启动从agent，从agent自主决定调用什么工具
 def task(prompt: str, runtime: ToolRuntime) -> Command:
     """用全新对话启动从智能体，只把最终文字交回主对话。从智能体不能再调用 task。"""
     tool_call_id = runtime.tool_call_id or ""
     if not prompt.strip():
         return _reply("Error: prompt is required", tool_call_id)
     todos = list(runtime.state.get("todos") or [])
+    # 筛选状态为 in_progress的任务，只有存在一个正在执行的任务才能调用从agent
     running = [item for item in todos if item["status"] == RUNNING]
     if len(running) != 1:
         if not running:
@@ -159,8 +161,11 @@ def task(prompt: str, runtime: ToolRuntime) -> Command:
         return _reply("in_progress 的任务超过一个，无法执行。", tool_call_id)
 
     print("\n[Subagent started]")
+    # 启动从agent的对话
     result = worker_agent.invoke(
+        # 向从agent传递人类消息
         {"messages": [HumanMessage(content=prompt)]},
+        # 设置从agent内部执行图的递归步数上限
         config={"recursion_limit": 60},
     )
     for message in result["messages"]:
