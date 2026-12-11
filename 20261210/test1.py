@@ -37,6 +37,8 @@ chunks = splitter.split_documents(pages[100:160]) # 先取前30页
 from langchain_ollama import OllamaEmbeddings
 
 emb = OllamaEmbeddings(model="qwen3-embedding:0.6b")
+# 不写base_url默认localhost:11434
+
 
 v = emb.embed_query("宋Ultra DM-i的电池容量是多少？") # embed_query处理用户提问
 # print("维度：", len(v))
