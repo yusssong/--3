@@ -1,0 +1,1298 @@
+﻿##############################################################################
+# RAG1.ipynb
+##############################################################################
+
+----- [00] markdown -----
+### 1.什么是RAG
+![image-2.png](attachment:image-2.png)<br>
+RAG（Retrieval-Augmented Generation，检索增强生成） 是一种结合了信息检索技术与语言生成模型的人工智能技术。该技术通过从外部知识库中检索相关信息，并将其作为提示（Prompt）输入给大型语言模型（LLMs），以增强模型处理知识密集型任务的能力，如问答、文本摘要、内容生成等。RAG模型由Facebook AI Research（FAIR）团队于2020年首次提出，并迅速成为大模型应用中的热门方案。RAG是一种 AI 框架，它将传统信息检索系统（例如数据库）的优势与生成式大语言模型 (LLM) 的功能结合在一起。
+
+----- [01] markdown -----
+***
+### 2.如何理解RAG
+**大型语言模型（LLM）面临三个问题**
++ 知识截止：当 LLM 返回的信息与模型的训练数据相比过时时。每个基础模型都有知识截止，这意味着其知识仅限于训练时可用的数据。<br>
+![image-2.png](attachment:image-2.png)<br>
+
++ 幻觉：当模型自信地做出错误反应时，就会发生幻觉。<br>
+![image-3.png](attachment:image-3.png)<br>
++ 数据安全问题：可能存在敏感信息泄露风险
+
+
+RAG技术通过检索外部知识库，避免了幻觉问题的困扰。相较于单纯依赖大型语言模型对海量文本数据的学习，RAG允许模型在生成文本时从事实丰富的外部知识库中检索相关信息。
+RAG技术的时效性优势使其在处理实效性较强的问题时更为可靠。通过与外部知识库的连接，RAG确保了模型可以获取最新的信息，及时适应当前的事件和知识。
+与传统的知识库问答（KBQA）相比，RAG技术在知识检索方面更加灵活，不仅能够从结构化的知识库中检索信息，还能够应对非结构化的自然语言文本。
+
+**RAG的目的是通过从外部知识库检索相关信息来辅助大语言模型生成更准确、更丰富的文本内容。那我们如何理解RAG的检索、增强和生成呢？**<br>
+
++ 检索：检索是RAG流程的第一步，从预先建立的知识库中检索与问题相关的信息。这一步的目的是为后续的生成过程提供有用的上下文信息和知识支撑。<br>
+
++ 增强：RAG中增强是将检索到的信息用作生成模型（即大语言模型）的上下文输入，以增强模型对特定问题的理解和回答能力。这一步的目的是将外部知识融入生成过程中，使生成的文本内容更加丰富、准确和符合用户需求。通过增强步骤，LLM模型能够充分利用外部知识库中的信息。<br>
+
++ 生成：生成是RAG流程的最后一步。这一步的目的是结合LLM生成符合用户需求的回答。生成器会利用检索到的信息作为上下文输入，并结合大语言模型来生成文本内容<br>。
+![image.png](attachment:image.png)<br>
+
+**RAG的“检索、增强、生成”，谁增强了谁，谁生成了答案，主语很重要。是从知识库中检索到的问答对，增强了LLM的提示词（prompt），LLM拿着增强后的Prompt生成了问题答案。**<br>
+**检索增强生成 (RAG) 摆脱了知识限制，整合了外部数据，从外部知识库中检索相关信息，增强模型的生成能力。**
+
+----- [02] markdown -----
+***
+### 3.如何使用RAG
+一.数据准备与知识库构建：<br>
+
++ 收集数据：首先，需要收集与问答系统相关的各种数据，这些数据可以来自文档、网页、数据库等多种来源。<br>
+
++ 数据清洗：对收集到的数据进行清洗，去除噪声、重复项和无关信息，确保数据的质量和准确性。<br>
+
++ 知识库构建：将清洗后的数据构建成知识库。这通常包括将文本分割成较小的片段（chunks），使用文本嵌入模型（如GLM）将这些片段转换成向量，并将这些向量存储在向量数据库（如FAISS、Milvus等）中。<br>
+
+二.检索模块设计：<br>
+
++ 问题向量化：当用户输入查询问题时，使用相同的文本嵌入模型将问题转换成向量。<br>
+
++ 相似度检索：在向量数据库中检索与问题向量最相似的知识库片段（chunks）。这通常通过计算向量之间的相似度（如余弦相似度）来实现。<br>
+
++ 结果排序：根据相似度得分对检索到的结果进行排序，选择最相关的片段作为后续生成的输入。<br>
+
+三.生成模块设计：<br>
+
++ 上下文融合：将检索到的相关片段与原始问题合并，形成更丰富的上下文信息。<br>
+
++ 大语言模型生成：使用大语言模型（如QWEN2）基于上述上下文信息生成回答。大语言模型会学习如何根据检索到的信息来生成准确、有用的回答。<br>
+
+----- [03] markdown -----
+***
+### 4.RAG工作流程
+**通过检索增强技术，将用户查询与索引知识融合，利用大语言模型生成准确回答。**<br>
+![image-3.png](attachment:image-3.png)<br>
+<div class="alert alert-success">
+<b>类比：</b>你可以把这个过程想象成开卷考试。让 LLM 先翻书，再回答问题。
+</div>
+
+RAG技术结合了大型语言模型的强大生成能力和检索系统的精确性。它允许模型在生成文本时，从外部知识库中检索相关信息，从而提高生成内容的准确性、相关性和时效性。这种方法不仅增强了模型的回答能力，还减少了生成错误信息的风险。
+##############################################################################
+# RAG2.ipynb
+##############################################################################
+
+----- [00] markdown -----
+# 基于langchain搭建一个完整的RAG系统
++ 文档加载器：从许多不同的来源加载文档
++ 文档转换器：分割文档，删除多余的文档等
++ 文本词嵌入模型：采取非结构化文本，并把它变成一个浮点数的列表 矢量存储：存储和搜索嵌入式数据
++ 向量存储：存储和搜索embedding数据
++ 检索器：查询你的数据<br>
+![image.png](attachment:image.png)<br>
+
+**数据集**<br>
+https://tianchi.aliyun.com/competition/entrance/532154<br>
+https://competition.coggle.club/<br>
+
+----- [01] markdown -----
+## 数据连接处理流程
+![image.png](attachment:image.png)<br>
+![image-3.png](attachment:image-3.png)<br>
+### 文档加载器
+![1723534454431.png](attachment:1723534454431.png) <br/>
+![image-2.png](attachment:image-2.png) <br/>
+langchain 提供了大约100多种文档加载器
+
+----- [02] markdown -----
+我们可以使用 LangChain 的 PyMuPDFLoader 来读取知识库的 PDF 文件。PyMuPDFLoader 是 PDF 解析器中速度最快的一种，结果会包含 PDF 及其页面的详细元数据，并且每页返回一个文档。<br>
+
+----- [03] code -----
+# pip install pymupdf==1.25.5 -i https://pypi.tuna.tsinghua.edu.cn/simple
+from langchain_community.document_loaders import PyMuPDFLoader
+# 创建一个 PyMuPDFLoader Class 实例，输入为待加载的 pdf 文档路径
+pdf_loader = PyMuPDFLoader("/teacher_data/xiaowei/bigmodel/RAG/car_info.pdf")
+# 调用 PyMuPDFLoader Class 的函数 load 对 pdf 文件进行加载
+pdf_pages = pdf_loader.load()
+
+----- [04] markdown -----
+文档加载后储存在 pages 变量中:<br>
+page 的变量类型为 List<br>
+打印 pages 的长度可以看到 pdf 一共包含多少页<br>
+
+----- [05] code -----
+print(f"载入后的变量类型为：{type(pdf_pages)}，",  
+      f"该 PDF 一共包含 {len(pdf_pages)} 页")
+
+----- [06] markdown -----
+page 中的每一元素为一个文档，变量类型为 langchain_core.documents.base.Document, 文档变量类型包含两个属性<br>
+page_content 包含该文档的内容。<br>
+meta_data 为文档相关的描述性数据。<br>
+
+----- [07] code -----
+pdf_page = pdf_pages[0]
+print(f"每一个元素的类型：{type(pdf_page)}.", 
+    f"该文档的描述性数据：{pdf_page.metadata}")
+
+----- [08] code -----
+print(f"查看该文档的内容:\n{pdf_page.page_content}")
+
+----- [09] code -----
+#from langchain_community.document_loaders import Docx2txtLoader
+#适用于 .docx 格式（Word 2007及以后版本）
+
+# pip install python-docx==1.1.2 -i https://pypi.tuna.tsinghua.edu.cn/simple
+# 是专门读写 .docx 格式文件的 Python 库，是Docx2txtLoader 的底层依赖
+
+
+from langchain_community.document_loaders import UnstructuredWordDocumentLoader
+
+# pip install unstructured==0.17.2 -i https://pypi.tuna.tsinghua.edu.cn/simple
+#可以保留文档结构（标题、段落等）
+
+# #加载文档
+# 底层用 unstructured 库
+# 能保留文档结构（标题层级、段落分隔等）
+# 适合需要结构化信息的 RAG 场景
+
+filepath="./data/峨眉山讲解词.docx"
+doc_loader = UnstructuredWordDocumentLoader(file_path=filepath,mode="elements")
+doc = doc_loader.load()
+
+print(type(doc[0]))
+print(len(doc))
+print(doc[0].page_content)
+print(doc[0].metadata)
+
+----- [10] code -----
+'''
+模式	粒度	适用场景
+single	整个文档	文档较短，需整体处理
+elements	段落/标题/列表等元素	需要精细结构化解析，保留语义边界
+paged	按页	需要按页面区分内容
+
+使用 elements 模式时，每个 Document 的 metadata 会包含额外信息：
+{
+    "source": "xxx.docx",
+    "category": "Title",        # 元素类型
+    "element_id": "abc123",     # 元素唯一ID
+    "filename": "xxx.docx",
+    "page_number": 1,
+    ...
+}
+
+category 常见值包括：Title、NarrativeText、ListItem、Table、Header、Footer 等。
+需要对category进行过滤
+'''
+
+----- [11] markdown -----
+![Snipaste_2026-07-13_16-02-04.png](attachment:Snipaste_2026-07-13_16-02-04.png)
+
+----- [12] code -----
+#新版本langchian有个一单独的包在做结构化输入与加载
+from langchain_unstructured import UnstructuredLoader
+loader = UnstructuredLoader("./峨眉山讲解词.docx",mode="elements") #mode = single/elements/paged
+
+docs = loader.load() #将整个文档加载进来全部返回 
+# docs = loader.lazy_load() #按元素加载，返回一个生成器
+
+# for doc in docs:
+#     print(doc)
+
+
+# 只过滤这些明确无用的类型
+SKIP_CATEGORIES = {"Header", "Footer", "PageNumber"}
+# UncategorizedText 保留，不加入 SKIP_CATEGORIES
+filtered = [
+    doc for doc in docs
+    if doc.metadata.get("category") not in SKIP_CATEGORIES
+]
+
+----- [13] markdown -----
+### 数据清洗
+我们期望知识库的数据尽量是有序的、优质的、精简的，因此我们要删除低质量的、甚至影响理解的文本数据。我们可以使用正则匹配来去掉HTML、URL、邮箱、电话、异常字符等，同时还需要处理记载进来的文档中的一些大的异常的换行符号<br>
+
+----- [14] code -----
+#基于正则化
+from langchain_community.document_loaders import PyMuPDFLoader
+import re
+
+# 1. 加载文档
+loader = PyMuPDFLoader(r"./car_info.pdf")
+documents = loader.load()
+
+# 2. 清洗文本（在分割前）
+def clean_pdf_text(text: str) -> str:
+    _SECTION_HEADERS = "提示信息|警告！|注意！|说明！|帮助信息|图标和插图说明"
+    """清洗 PDF 提取文本中的排版折行，保留段落/标题结构。"""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+
+    # 合并汉字之间的排版折行（如 造\n成、版\n本）
+    text = re.sub(r"(?<=[\u4e00-\u9fff])\n(?=[\u4e00-\u9fff])", "", text)
+
+    # 合并标点后的折行（如 部位，\n其他）
+    text = re.sub(r"(?<=[，。；：！？、）」』])\n(?=[\u4e00-\u9fff])", "", text)
+
+    # 在常见标题词后恢复换行，避免「提示信息警告！」粘在一起
+    text = re.sub(rf"({_SECTION_HEADERS})(?=[\u4e00-\u9fff])", r"\1\n", text)
+
+    # 多个空行压成段落分隔 …(截断)
+
+----- [15] markdown -----
+#### 基于jionlp库清洗
+
+----- [16] code -----
+#基于jionlp库清洗
+
+from langchain_core.documents import Document
+from langchain_community.document_loaders import PyMuPDFLoader
+import jionlp as jio
+
+#例1
+text = "请拨打电话13800138000，或400-123-4567"
+
+jio.clean_text(text)           # 一键清洗：HTML、URL、邮箱、电话、异常字符
+jio.remove_phone_number(text)  # 只删电话
+jio.remove_email(text)         # 只删邮箱
+jio.remove_url(text)           # 只删 URL
+jio.split_sentence(text)       # 中文分句（做 chunk 很有用）
+
+print(jio.clean_text(text))
+
+
+#例2
+
+from langchain_community.document_loaders import PyMuPDFLoader
+import jionlp as jio
+
+# 1. 加载
+docs = PyMuPDFLoader("car_info.pdf").load()
+print(docs[10])
+
+print("--------------------------------")
+
+# 2. 文档级清洗（切块前）
+for doc in docs:
+    doc.page_conten …(截断)
+
+----- [17] markdown -----
+#### 基于clean-text
+
+----- [18] code -----
+# 安装: pip install clean-text
+from cleantext import clean
+from langchain_core.documents import Document
+
+loader = PyMuPDFLoader("document.pdf")
+documents = loader.load()
+
+
+def advanced_clean(text: str) -> str:
+    """使用 clean-text 库进行高级清洗"""
+    cleaned = clean(
+        text,
+        fix_unicode=True,           # 修复 Unicode
+        to_ascii=False,             # 不转为 ASCII（保留中文）
+        lower=False,                # 不转小写
+        no_line_breaks=False,       # 保留换行
+        no_urls=True,               # 移除 URL
+        no_emails=True,             # 移除邮箱
+        no_phone_numbers=True,      # 移除电话
+        no_numbers=False,           # 保留数字
+        no_digits=False,            # 保留数字
+        no_currenc …(截断)
+
+----- [19] markdown -----
+## 文本分割器
+![image.png](attachment:image.png) <br>
+
+由于单个文档的长度往往会超过模型支持的上下文，导致检索得到的知识太长超出模型的处理能力，因此，在构建向量知识库的过程中，我们往往需要对文档进行分割，将单个文档按长度或者按固定的规则分割成若干个 chunk，然后将每个 chunk 转化为词向量，存储到向量数据库中。<br>
+
+在检索时，我们会以 chunk 作为检索的元单位，也就是每一次检索到 k 个 chunk 作为模型可以参考来回答用户问题的知识，这个 k 是我们可以自由设定的。<br>
+
+Langchain 中文本分割器都根据 chunk_size (块大小)和 chunk_overlap (块与块之间的重叠大小)进行分割。<br>
+![image-2.png](attachment:image-2.png)
+
+----- [20] markdown -----
+![image.png](attachment:image.png)
+
+----- [21] markdown -----
+缺陷:
++ 1.分割粒度太大可能导致检索不精准，粒度太小可能导致信息不全面
++ 2.问题的答案可能跨越两个片段
+
+----- [22] markdown -----
+![image.png](attachment:image.png)<br>
++ chunk_size 指每个块包含的字符或 Token （如单词、句子等）的数量<br>
+
++ chunk_overlap 指两个块之间共享的字符数量，用于保持上下文的连贯性，避免分割丢失上下文信息<br>
+
+Langchain 提供多种文档分割方式，区别在怎么确定块与块之间的边界、块由哪些字符/token组成、以及如何测量块大小
+
++ RecursiveCharacterTextSplitter(): 按字符串分割文本，递归地尝试按不同的分隔符进行分割文本。
++ CharacterTextSplitter(): 按字符来分割文本。
++ MarkdownHeaderTextSplitter(): 基于指定的标题来分割markdown 文件。
++ TokenTextSplitter(): 按token来分割文本。
++ SentenceTransformersTokenTextSplitter(): 按token来分割文本
++ Language(): 用于 CPP、Python、Ruby、Markdown 等。
++ NLTKTextSplitter(): 使用 NLTK（自然语言工具包）按句子分割文本。
++ SpacyTextSplitter(): 使用 Spacy按句子的切割文本。
+
+----- [23] code -----
+''' 
+RecursiveCharacterTextSplitter 递归字符文本分割
+
+将按不同的字符递归地分割(按照这个优先级["\n\n", "\n", " ", ""])，
+这样就能尽量把所有和语义相关的内容尽可能长时间地保留在同一位置
+RecursiveCharacterTextSplitter需要关注的是4个参数：
+
+* separators - 分隔符字符串数组
+* chunk_size - 每个文档的字符数量限制
+* chunk_overlap - 两份文档重叠区域的长度
+* length_function - 长度计算函数
+'''
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+# 定义文本切割器,按句子进行分割
+text_splitter = RecursiveCharacterTextSplitter(
+    # 设置分隔符，这里使用 ".!?" 来匹配句子结束符号
+    separators=["\n\n", "\n", "(?<=\。！？ )", " ", ""],
+    # 设置每个片段的最大长度 chunk_size 一般根据文档内容或大小来设置,
+    chunk_size=50,
+    # 设置每个片段之间的重叠字符数量   chunk_overlap = chunk_size * 20% 或 30%
+    chunk_overlap=10,
+    # 设置是否长内容优先
+    length_function=len
+)
+
+# 对文本进行分 …(截断)
+
+----- [24] markdown -----
+https://mp.weixin.qq.com/s/ZQt0z44sZPeoPLf5d6KaDg
+
+----- [25] markdown -----
+https://mp.weixin.qq.com/s/aic-9ZKq_0lt7YHsClC93g
+
+----- [26] code -----
+from langchain_text_splitters import (
+    RecursiveCharacterTextSplitter,
+    CharacterTextSplitter,
+    TokenTextSplitter,
+    MarkdownHeaderTextSplitter
+)
+from langchain_community.document_loaders import PyMuPDFLoader
+
+# 加载文档
+loader = PyMuPDFLoader(r"C:/Users/guaizi/Desktop/教学文档/大模型教学文档/large_model/bigmodel/data/car_info.pdf")
+docs = loader.load()
+
+# 方法1: 递归字符分割器（推荐） 递归分块
+recursive_splitter = RecursiveCharacterTextSplitter(
+    chunk_size=500,
+    chunk_overlap=70,
+    separators=["\n\n", "\n", "(?<=\。！？ )", " ", ""],
+    length_function=len,
+    is_separator_regex=True    # 分隔符是否为正则
+)
+
+'''
+RecursiveCharacterTextSplitter 参数说明：
+
+1. separators：分隔符列表，按优先级从高到低依次尝试切割。常见取值：
+   - "\n\n"：按段落（双换行） …(截断)
+
+----- [27] markdown -----
+### 过滤分块
+
+----- [28] code -----
+# 切块（中文可用递归分块 + 按句边界）
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_community.document_loaders import PyMuPDFLoader
+
+# 加载文档
+loader = PyMuPDFLoader(r"C:/Users/guaizi/Desktop/教学文档/大模型教学文档/large_model/bigmodel/data/car_info.pdf")
+docs = loader.load()
+
+splitter = RecursiveCharacterTextSplitter(
+    chunk_size=500,
+    chunk_overlap=50,
+    separators=["\n\n", "\n", "。", "！", "？", " "],
+    length_function=len
+)
+chunks = splitter.split_documents(docs)
+
+# 块级过滤 过滤掉过短的块
+chunks = [c for c in chunks if len(c.page_content.strip()) > 30]
+
+----- [29] markdown -----
+## 文本词嵌入(Word Embedding)
+![image.png](attachment:image.png)
+
+----- [30] code -----
+#https://mp.weixin.qq.com/s/-JyQFteRHHabVpxQLDjBHQ 向量模型怎么选？
+# from langchain.embeddings import DashScopeEmbeddings
+# api_key="sk-eb70e9512e3046c38961ddbc5ea65b27"
+# embedding_model = DashScopeEmbeddings(
+#     model="text-embedding-v3",
+#     dashscope_api_key=api_key)
+
+from langchain_ollama import OllamaEmbeddings
+embedding_model = OllamaEmbeddings(model="qwen3-embedding:0.6b")
+
+# #测试词嵌入模型
+text = "这是一个测试文本。"
+embedding = embedding_model.embed_query(text)
+print(f"Embedding: {embedding}")
+
+
+embeddings = embedding_model.embed_documents([
+    "hello world",
+    "你好，世界",
+    "LangChain: 一个让你的LLM变得更强大的开源框架。",
+    "LangChain 就是一个 LLM 编程框架，你想开发一个基于 LLM 应用，需要什么组件它都有，直接使用就行；甚至针对常规的应用流程，它利用链(LangChain中 …(截断)
+
+----- [31] markdown -----
+## 向量数据库
+向量数据库是专门用来存储和查询向量的数据库，其存储的向量来自于对文本、语音、图像、视频等的向量化。与传统数据库相比，向量数据库可以处理更多非结构化数据（比如图像和音频）。在机器学习和深度学习中，数据通常以向量形式表示。<br>
+![image.png](attachment:image.png)<br>
+***向量数据库，是专门为向量检索设计的中间件***<br>
+
+----- [32] code -----
+"""
+向量数据库存储格式
+"""
+
+{
+  "id": "doc_001",
+  "vector": [0.123, -0.456, 0.789, ...],
+  "metadata": {
+    "text": "原始文档内容",
+    "source": "file.txt",
+    "timestamp": "2025-11-26"
+  }
+}
+
+----- [33] code -----
+# pip install Chroma -i https://pypi.tuna.tsinghua.edu.cn/simple
+# pip install chromadb -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+----- [34] markdown -----
+![image.png](attachment:image.png)<br>
+ChromaDB（也称为Chroma）是一个开源的向量数据库，主要用于AI和机器学习场景。它的主要功能是存储和查询向量数据，这些数据通常是通过嵌入（embedding）算法从文本、图像等数据转换而来的。ChromaDB的设计目标是简化大模型应用的构建过程，允许开发者轻松地将知识、事实和技能等文档整合进大型语言模型（LLM）中。
+
+ChromaDB的特点包括：
+
++ 轻量级: 它是一个基于向量检索库实现的轻量级向量数据库。
++ 易用性: 提供简单的API，易于集成和使用。
++ 功能丰富: 支持存储嵌入及其元数据、嵌入文档和查询、搜索嵌入等功能。
++ 集成: 可以直接插入LangChain、LlamaIndex、OpenAI等。
++ 多语言支持: 包括Python和JavaScript客户端SDK。
++ 开源: 采用Apache 2.0开源许可。
+
+----- [35] markdown -----
+启动chrome服务<br>
+chroma run
+
+----- [36] code -----
+import chromadb
+ 
+# collection名称
+collection_name="test_01"
+ 
+def init_db_client():
+    """初始化数据库客户端"""
+    #chroma_client = chromadb.PersistentClient(path="./testdb") #本地
+    chroma_client = chromadb.HttpClient(host='localhost', port=8000) #远端
+    return chroma_client
+ 
+def create_collection(collection_name):
+    """创建collection
+       Collection 是向量数据库中的一个容器或表，用于存储相关的向量数据及其元数据。可以类比为：
+       关系型数据库中的表（Table）"""
+    chroma_client = init_db_client()
+    collection=chroma_client.get_or_create_collection(name=collection_name)
+    return collection
+ 
+def add_documents(collection, documents):
+    """写入数据"""
+    collection.add(
+        documents=documents,  # 文档的原文
+        ids=[f"id{i}" for i in ra …(截断)
+
+----- [37] code -----
+'''
+使用langchain_community.vectorstores  储存text
+'''
+from langchain_community.vectorstores import Chroma
+from langchain_ollama import OllamaEmbeddings
+embedding_model = OllamaEmbeddings(model="qwen3-embedding:0.6b")
+
+datas=[
+        "小明喜欢吃苹果", 
+        "小红喜欢吃榴莲",
+        "小明的女朋友是小丽",
+        "王老师是一个好老师",
+        "小李喜欢吃香蕉",
+        "小王的男朋友是大帅哥"
+    ]
+#保存数据
+db = Chroma.from_texts(
+    texts=datas,
+    embedding=embedding_model,
+    collection_name="text_data",   # 集合名称
+    persist_directory="./test_data/chroma_db"  # 数据库存储路径
+
+)
+
+query="谁是老师"
+results = db.similarity_search_with_score(query,k=1)
+print(results)
+
+----- [38] code -----
+'''
+使用langchain_community.vectorstores  储存documents
+'''
+from langchain_community.vectorstores import Chroma
+from langchain_ollama import OllamaEmbeddings
+from langchain_core.documents import Document
+from langchain_community.document_loaders import PyMuPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+embedding_model = OllamaEmbeddings(model="qwen3-embedding:0.6b")
+
+loader = PyMuPDFLoader(file_path="/teacher_data/wtb/教学文档/大模型教学文档/large_model/bigmodel/data/car_info.pdf")
+docs = loader.load()
+
+# 定义文本切割器,按句子进行分割
+text_splitter = RecursiveCharacterTextSplitter(
+    # 设置分隔符，这里使用 ".!?" 来匹配句子结束符号
+    separators=["\n\n", "\n", "(?<=\。！？ )", " ", ""],
+    # 设置每个片段的最大长度 chu …(截断)
+
+----- [39] code -----
+"""
+追加文档
+"""
+
+from langchain_community.vectorstores import Chroma
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_ollama import OllamaEmbeddings
+# 1) embedding（要和原库一致）
+embedding_model = OllamaEmbeddings(model="qwen3-embedding:0.6b")
+# 2) 重新加载已有向量库
+db = Chroma(
+    persist_directory="./test_data/chroma_db",
+    collection_name="car_info",   # 你之前的 collection 名
+    embedding_function=embedding_model
+)
+# 3) 加载 PDF
+loader = PyPDFLoader("./data/机器学习讲义.pdf")
+pdf_docs = loader.load()  # 每页一个 Document
+# 4) 切分（强烈建议，不要整页直接入库）
+text_splitter = RecursiveCharacterTextSplitter(
+    # 设置分隔符，这里使用 ".!?" 来匹配句子结束符号
+  …(截断)
+
+----- [40] markdown -----
+## 检索器
+
+### 向量间相似度计算<br>
+![image-2.png](attachment:image-2.png)<br>
+
+----- [41] code -----
+import numpy as np
+from numpy import dot
+from numpy.linalg import norm
+
+def cos_sim(a, b):
+    '''余弦距离 -- 越大越相似'''
+    return dot(a, b)/(norm(a)*norm(b))
+
+def get_embeddings(texts):
+    list=[]
+    for t in texts:
+        embedding = embedding_model.embed_query(t)
+        list.append(embedding)
+    return list
+
+----- [42] code -----
+query = "国际争端"
+
+# 且能支持跨语言
+# query = "global conflicts"
+
+documents = [
+    "联合国就苏丹达尔富尔地区大规模暴力事件发出警告",
+    "土耳其、芬兰、瑞典与北约代表将继续就瑞典“入约”问题进行谈判",
+    "日本岐阜市陆上自卫队射击场内发生枪击事件 3人受伤",
+    "国家游泳中心（水立方）：恢复游泳、嬉水乐园等水上项目运营",
+    "我国首次在空间站开展舱外辐射生物学暴露实验",
+]
+
+query_vec = get_embeddings([query])[0]
+doc_vecs = get_embeddings(documents)
+
+for vec in doc_vecs:
+    print(cos_sim(query_vec, vec))
+
+----- [43] markdown -----
+![image.png](attachment:image.png)<br>
+
+----- [44] code -----
+'''
+检索器 
+'''
+from langchain_openai import OpenAIEmbeddings
+from langchain_community.vectorstores import Chroma
+persist_dir = "./chroma_db"   # 你之前保存时的目录
+collection_name = "my_docs"   # 你之前用的集合名（如果当时指定了）
+embedding_model = OllamaEmbeddings(model="qwen3-embedding:0.6b")
+# 关键：只要目录里已有数据，这里就是“加载”，不会重新建库
+vectordb = Chroma(
+    persist_directory="./test_data/chroma_db",
+    collection_name="car_info",
+    embedding_function=embedding_model
+)
+retriever = vectordb.as_retriever(search_kwargs={"k": 3})
+docs = retriever.invoke("你的查询问题")
+print(docs[0].page_content)
+
+----- [45] markdown -----
+## 检索器转换为检索工具
+
+----- [46] code -----
+from langgraph.checkpoint.memory import MemorySaver
+from langchain_core.tools.retriever import create_retriever_tool   #将检索器转换为工具
+from langchain_milvus import Milvus
+from langchain_ollama import OllamaEmbeddings,ChatOllama
+from langchain.agents import create_agent
+
+llm = ChatOllama(model="qwen3:8b",url="http://localhost:11434")
+
+embeddings = OllamaEmbeddings(model="nomic-embed-text:latest")
+vector = Milvus(
+    embedding_function=embeddings,
+    connection_args={
+        "uri": "http://192.168.1.105:19530"},
+    collection_name="car_info_collection")
+# 将向量存储转换为检索器
+retriever = vector.as_retriever(search_kwargs={"k": 2})
+retriever_tool = create_retriever_tool(
+    retriever,
+    name="info_ret …(截断)
+
+----- [47] markdown -----
+## RAG常见的问题
+
+----- [48] markdown -----
+![image.png](attachment:image.png)
+
+----- [49] markdown -----
+![image.png](attachment:image.png)
+
+----- [50] markdown -----
+![image.png](attachment:image.png)
+
+----- [51] markdown -----
+![image.png](attachment:image.png)
+
+----- [52] markdown -----
+#https://mp.weixin.qq.com/s/rNJa5nb5_J1jHiIZ0WtE_w
++ 1.切片很粗暴
++ 2.检索不精准
++ 3.没有大局观
+##############################################################################
+# RAG3.ipynb
+##############################################################################
+
+----- [00] markdown -----
+## 向量数据库 milvus
+
+
+
+https://github.com/milvus-io/milvus
+
+
+docker compose -f milvus-standalone-docker-compose-gpu.yml up -d
+
+
+windows：
+https://milvus.io/docs/zh/install_standalone-windows.md
+
+
+attu
+
+https://github.com/zilliztech/attu/releases/tag/v3.0.0-beta.6
+
+docker run -d --name attu -p 3000:3000 -e MILVUS_URL=host.docker.internal:19530 zilliz/attu:v2.5
+
+
+
+docker start attu
+
+http://127.0.0.1:3000
+
+----- [01] code -----
+'''
+pip install pymilvus ==2.5.10
+pip install setuptools == 80.10.2
+
+uv pip install "pymilvus==2.5.10" "setuptools==80.10.2" -i https://mirrors.aliyun.com/pypi/simple/
+
+pip install "pymilvus[milvus_lite]"  #轻量化版本测试使用
+企业里面请用dockers部署
+
+安装后的测试脚本
+'''
+from pymilvus import MilvusClient
+
+client = MilvusClient(uri="http://192.168.2.61:19530")
+
+print("连接成功！")
+print("Milvus 版本：", client.get_server_version())
+
+client.close()  # 断开连接
+
+----- [02] code -----
+from langchain_milvus import Milvus
+from langchain_community.document_loaders import PyMuPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_ollama import OllamaEmbeddings
+import asyncio
+
+# 1. 加载文档
+loader = PyMuPDFLoader(r"/teacher_data/wtb/教学文档/大模型教学文档/large_model/bigmodel/RAG/car_info.pdf")
+docs = loader.load()
+
+# 2. 分割文档
+text_splitter = RecursiveCharacterTextSplitter(
+    chunk_size=500,
+    chunk_overlap=70,
+    separators=["\n\n", "\n", "。", "！", "？", " ", ""]
+)
+split_docs = text_splitter.split_documents(docs[0:10])
+
+# 3. 创建嵌入模型
+embeddings = OllamaEmbeddings(model="qwen3-embedding:0.6b",base_url="http://192.168.1.105:11434")
+
+# 4. 连接到 Milvus 并创建向 …(截断)
+
+----- [03] markdown -----
+## **Retrieval tool(检索工具)**<br>
+把检索器转换为langchain工具,供agent使用。
+create_retriever_tool
+
+----- [04] code -----
+from langgraph.checkpoint.memory import MemorySaver
+from langchain_core.tools.retriever import create_retriever_tool   #将检索器转换为工具
+from langchain_milvus import Milvus
+from langchain_ollama import OllamaEmbeddings
+from langchain_ollama import ChatOllama
+from langchain.agents import create_agent
+
+llm = ChatOllama(model="qwen3:8b",url="http://localhost:11434")
+
+embeddings = OllamaEmbeddings(model="nomic-embed-text:latest")
+vector = Milvus(
+    embedding_function=embeddings,
+    connection_args={
+        "uri": "http://192.168.1.105:19530"},
+    collection_name="car_info_collection")
+# 将向量存储转换为检索器
+retriever = vector.as_retriever(search_kwargs={"k": 2})
+retriever_tool = create_retriever_tool(
+     …(截断)
+
+----- [05] markdown -----
+## 相似度切块(下来了解)
+
+----- [06] code -----
+"""
+扩展文档分割的方法
+分块
+"""
+"""
+基于语义相似度来进行分割文档
+"""
+from langchain_experimental.text_splitter import SemanticChunker
+from langchain_community.document_loaders import PyMuPDFLoader
+from langchain_ollama import OllamaEmbeddings
+
+embeddings = OllamaEmbeddings(model="nomic-embed-text:latest")
+
+# 创建语义分块器 - 百分位数方法
+text_splitter = SemanticChunker(
+    embeddings=embeddings,
+    breakpoint_threshold_type="percentile",
+    breakpoint_threshold_amount=95  ## 距离超过第95百分位数的位置才切块，值越大切得越少
+)
+
+'''
+25百分位数 = 70：25% 的学生分数 ≤ 70分
+50百分位数 = 80：50% 的学生分数 ≤ 80分（中位数）
+75百分位数 = 90：75% 的学生分数 ≤ 90分
+90百分位数 = 97：90% 的学生分数 ≤ 97分
+
+先将整段文本按句号、换行等符号切成一句一句的小句子：
+句子0: "领克汽车提供3年质保。"
+句子1: "质保期内免费维修。"
+句子2: "领克的外观设计非常时尚。"
+句子3: "流线型车身深受年轻人喜爱。"
+ …(截断)
+
+----- [07] markdown -----
+## 多路召回
+
+----- [08] code -----
+"""
+多路召回（Multi-path Retrieval）
+
+目的是扩充候选集
+指针对同一个用户问题，从多种检索路径并行召回候选文档，再进行融合、去重与重排序。
+
+├── 基于检索器的多路召回
+│   ├── 稠密检索（Dense / Vector Retrieval）  #向量检索
+│   ├── 稀疏检索（Sparse / BM25 / Keyword Retrieval）  #关键词检索
+│   └── 不同嵌入模型或不同索引的组合(混合检索（Hybrid Retrieval）)
+├── 基于查询变换的多路召回
+│   ├── 查询扩展（Query Expansion）
+│   ├── 查询重写（Query Rewriting）
+│   ├── 多查询生成（Multi-Query Generation）
+│   └── 查询分解（Query Decomposition，可选）
+└── 基于数据源的多路召回
+    ├── 不同知识库的检索
+    ├── 不同领域文档的检索
+    ├── 不同时间分片数据的并行检索
+    └── 不同数据模态/结构的检索
+"""
+
+----- [09] markdown -----
+### BM25算法原理
+
+![Snipaste_2025-10-14_15-20-44.png](attachment:Snipaste_2025-10-14_15-20-44.png) ![Snipaste_2025-10-14_15-30-50.png](attachment:Snipaste_2025-10-14_15-30-50.png) !
+
+----- [10] markdown -----
+![Snipaste_2025-11-23_20-33-25.png](attachment:Snipaste_2025-11-23_20-33-25.png)
+
+----- [11] code -----
+from langchain_community.retrievers import BM25Retriever #bm2.5召回
+
+from langchain_community.document_loaders import PyMuPDFLoader
+
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+import jieba
+
+
+loader = PyMuPDFLoader("/teacher_data/wtb/教学文档/大模型教学文档/large_model/bigmodel/data/car_info.pdf")
+documents = loader.load()
+
+text_splitter = RecursiveCharacterTextSplitter(
+    chunk_size=500,
+    chunk_overlap=70,
+    separators=["\n\n", "\n", "。", "！", "？", " ", ""]
+)
+chunks = text_splitter.split_documents(documents)
+
+# 定义中文分词函数
+def chinese_tokenizer(text: str):
+    # jieba 分词，过滤掉空白词
+    return [word for word in jieba.cut(text) if word.strip()]
+
+
+bm25_retriever = BM25Retriever.from …(截断)
+
+----- [12] markdown -----
+### 混合检索  基于Milvus实现
+
+----- [13] code -----
+'''
+基于Milvus的BM25召回与稠密向量召回 写入文件
+'''
+
+from langchain_milvus import BM25BuiltInFunction, Milvus
+from langchain_ollama import OllamaEmbeddings
+from langchain_community.document_loaders import PyMuPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+embeddings = OllamaEmbeddings(model="qwen3-embedding:0.6b")
+
+loader = PyMuPDFLoader(r"/teacher_data/wtb/教学文档/大模型教学文档/large_model/bigmodel/data/car_info.pdf")
+documents = loader.load()
+
+text_splitter = RecursiveCharacterTextSplitter(
+    chunk_size=500,
+    chunk_overlap=70,
+    separators=["\n\n", "\n", "。", "！", "？", " ", ""]
+)
+
+chunks = text_splitter.split_documents(documents)
+
+vectorstore = Milvus.from_documents(
+    docu …(截断)
+
+----- [14] markdown -----
+使用原生的Milvus客户端查询BM25的检索结果
+
+----- [15] code -----
+from pymilvus import MilvusClient
+
+client = MilvusClient(uri="http://192.168.2.78:19530")
+
+client.load_collection("car_info")
+
+# 先看看集合有多少条数据
+stats = client.get_collection_stats("car_info")
+print(f"集合总数据量: {stats}")
+
+results = client.search(
+    collection_name="car_info",
+    data=["领克汽车"],        # 改用更通用的词
+    anns_field="sparse",
+    search_params={"metric_type": "BM25"},   # BM25必须指定
+    limit=3,
+    output_fields=["text"]
+)
+
+print(f"搜索结果数量: {len(results[0])}")
+for hit in results[0]:
+    print(f"分数: {hit['distance']:.4f}  文本: {hit['entity']['text']}")
+    print("---")
+
+----- [16] markdown -----
+混合检索出来的内容使用两种不同的打分排序方式
+
+----- [17] code -----
+'''
+基于Milvus的BM25召回与稠密向量召回 使用已经构建好的知识库 使用weight进行排序
+
+'''
+
+from langchain_milvus import BM25BuiltInFunction, Milvus
+from langchain_ollama import OllamaEmbeddings
+from langchain_community.document_loaders import PyMuPDFLoader
+embeddings = OllamaEmbeddings(model="qwen3-embedding:0.6b")
+
+
+vectorstore = Milvus(
+    embedding_function=embeddings,
+    collection_name="car_info",
+    connection_args={
+        "uri": "http://192.168.1.105:19530",
+    },
+    builtin_function=BM25BuiltInFunction(),
+    vector_field=["dense", "sparse"],  # 与写入时保持一致
+)
+
+
+query = "领克汽车车顶行李架最大载荷是多少?"
+
+
+#基于weight进行排序
+retriever = vectorstore.as_retriever(search_kwargs={
+    "k": 2,
+    "fetch_k": 20,
+    "ranker_type": "weigh …(截断)
+
+----- [18] code -----
+'''
+基于Milvus的BM25召回与稠密向量召回 使用已经构建好的知识库 使用rrf 进行排序
+
+'''
+
+from langchain_milvus import BM25BuiltInFunction, Milvus
+from langchain_ollama import OllamaEmbeddings
+from langchain_community.document_loaders import PyMuPDFLoader
+embeddings = OllamaEmbeddings(model="qwen3-embedding:0.6b")
+
+
+vectorstore = Milvus(
+    embedding_function=embeddings,
+    collection_name="car_info",
+    connection_args={
+        "uri": "http://192.168.1.105:19530",
+    },
+    builtin_function=BM25BuiltInFunction(),
+    vector_field=["dense", "sparse"],  # 与写入时保持一致
+)
+
+
+query = "领克汽车车顶行李架最大载荷是多少?"
+
+
+#基于rrf进行粗排序
+# RRF：不看原始分数，只看排名位置，用"倒数+平滑"把多路召回的结果公平融合，排名越靠前贡献越大，无需调参即插即用。
+
+
+'''
+
+稠密检索给出自己的排名列表：文档A第1，文档B第2，文档C第3...
+BM25 给出自己的 …(截断)
+
+----- [19] markdown -----
+### 多查询检索器 将一个问题改写成多个相似的问题来进行查询
+
+----- [20] code -----
+"""
+1.使用语义相似度来进行文档分割
+2.使用混合找回策略
+3.使用BGE重排序器
+"""
+
+from langchain_classic.retrievers import MultiQueryRetriever
+from langchain_core.prompts import PromptTemplate
+from langchain_milvus import BM25BuiltInFunction, Milvus
+from langchain_ollama import OllamaEmbeddings
+from langchain_community.document_loaders import PyMuPDFLoader
+embeddings = OllamaEmbeddings(model="qwen3-embedding:0.6b")
+
+
+vectorstore = Milvus(
+    embedding_function=embeddings,
+    collection_name="car_info",
+    connection_args={
+        "uri": "http://192.168.1.105:19530",
+    },
+    builtin_function=BM25BuiltInFunction(),
+    vector_field=["dense", "sparse"],  # 与写入时保持一致
+)
+
+retriever = vectorstore.as_retriever(search_kwargs={ …(截断)
+
+----- [21] markdown -----
+### rank进行重排序
+
+----- [22] markdown -----
+![download1.png](attachment:download1.png)
+
+----- [23] code -----
+"""
+使用rank模型进行重排序
+"""
+import os
+os.environ['HF_ENDPOINT'] = 'https://hf-mirror.com'
+
+from langchain_classic.retrievers import MultiQueryRetriever
+from langchain_core.prompts import PromptTemplate
+from langchain_milvus import BM25BuiltInFunction, Milvus
+from langchain_ollama import OllamaEmbeddings,ChatOllama
+embeddings = OllamaEmbeddings(model="qwen3-embedding:0.6b")
+
+
+vectorstore = Milvus(
+    embedding_function=embeddings,
+    collection_name="car_info",
+    connection_args={
+        "uri": "http://192.168.1.105:19530",
+    },
+    builtin_function=BM25BuiltInFunction(),
+    vector_field=["dense", "sparse"],  # 与写入时保持一致
+)
+
+retriever = vectorstore.as_retriever(search_kwargs={
+    "k": 5,
+    …(截断)
+
+----- [24] markdown -----
+### 混合检索  基于Langchain实现
+
+----- [25] code -----
+"""
+1.使用语义相似度来进行文档分割
+2.使用混合找回策略
+3.使用BGE重排序器
+"""
+
+from langchain_experimental.text_splitter import SemanticChunker
+from langchain_community.document_loaders import PyMuPDFLoader
+from langchain_ollama import OllamaEmbeddings,ChatOllama
+from langchain_community.vectorstores import Chroma
+from langchain_classic.retrievers import EnsembleRetriever #混合检索 
+from langchain_community.retrievers import BM25Retriever #bm2.5召回
+from langchain_classic.retrievers import MultiQueryRetriever
+from langchain_core.prompts import PromptTemplate
+
+embeddings = OllamaEmbeddings(model="qwen3-embedding:0.6b")
+
+# 创建语义分块器 - 百分位数方法
+text_splitter = SemanticChunker(
+    embeddings=embeddings,
+    breakpoint_threshold_type= …(截断)
+
+----- [26] markdown -----
+![rerank模型.png](attachment:rerank模型.png)
+
+----- [27] markdown -----
+## RAGAS 评价指标 基于LLM
+
+----- [28] markdown -----
+### RAGAS核心评价指标
+
+----- [29] code -----
+'''
+
+
+评价指标
+
+🎯 四大核心指标
+1. Faithfulness (忠实度) ⭐⭐⭐⭐⭐
+核心作用: 防止模型幻觉,确保答案有据可依
+原理:
+将生成的答案分解成多个独立陈述
+检查每个陈述是否能从检索的上下文中得到支持
+公式: Faithfulness = 被支持的陈述数 / 总陈述数
+示例:
+问题: "Python 的创始人是谁?"上下文: "Python 由 Guido van Rossum 在 1991 年创建"答案: "Python 的创始人是 Guido van Rossum,
+创建于 1991 年"→ 两个陈述都有支持 → Faithfulness = 1.0 ✓
+2. Answer Relevancy (答案相关性) ⭐⭐⭐⭐⭐
+核心作用: 确保答案直接回答问题,不跑题
+原理:
+反向生成:让 LLM 根据答案生成可能的问题
+计算生成问题与原始问题的语义相似度
+使用 embedding 向量的余弦相似度
+示例:
+原始问题: "如何安装 Python?"生成答案: "访问 python.org 
+下载安装包..."反向生成问题: "怎样安装 Python?" → 高相似度 → Answer Relevancy 高 ✓
+3. Context Precision (上下文精确度) ⭐⭐⭐⭐
+核心作用: 评估检索结果的排序质量,相关内容是否排在前面
+原理:
+检查每个位置的上下文是否与问题相关
+相关的上下文应该排在前面,不相关的排在后面
+类似于信息检索中的 Precision@K
+示例:
+检索到 5 个文档片段:位置1: 相关 ✓
+位置2: 相关 ✓
+位置3: 不相关  …(截断)
+
+----- [30] markdown -----
+### 使用RAGAS 评价 RAG的效果
+
+----- [31] code -----
+'''
+使用RAGS 评价 RAG的效果
+
+uv pip install "ragas>=0.4,<0.5" datasets -i https://mirrors.aliyun.com/pypi/simple/
+
+uv pip install "langchain-community==0.4.1" -i https://mirrors.aliyun.com/pypi/simple/
+'''
+"""
+用 Ragas 0.4 给现有检索流程打分。
+
+先检索并生成答案，再用 Faithfulness、ContextRecall 逐条评分。
+"""
+import math
+import os
+
+os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"
+
+# ragas 0.4.3 导入时会引用 langchain-community 0.4 已移除的 Vertex 类。
+# 评测不会用到它们，这里只补上空类，让导入能够通过。
+# class _UnusedVertex:
+#     pass
+# _vertex_chat = types.ModuleType("langchain_community.chat_models.vertexai")
+# _vertex_chat.ChatVertexAI = _UnusedVertex
+# sys.modules["langchain_community.chat_models.vertexai"] = _vertex_chat
+# import langchain_community.ll …(截断)
+
+----- [32] markdown -----
+### 使用RAGAS 生成测试集
+
+----- [33] code -----
+'''
+使用RAGS 生成测试集
+'''
+from ragas.testset import TestsetGenerator
+from langchain_ollama import ChatOllama
+from langchain_ollama import OllamaEmbeddings
+# 初始化生成器（注意：0.4.x 用 embedding_model，不是 embeddings）
+from langchain_community.document_loaders import PyMuPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+# 定义文本切割器,按句子进行分割
+text_splitter = RecursiveCharacterTextSplitter(
+    # 设置分隔符，这里使用 ".!?" 来匹配句子结束符号
+    separators=["\n\n", "\n", "(?<=\。！？ )", " ", ""],
+    # 设置每个片段的最大长度 chunk_size 一般根据文档内容或大小来设置,
+    chunk_size=50,
+    # 设置每个片段之间的重叠字符数量   chunk_overlap = chunk_size * 20% 或 30%
+    chunk_overlap=10,
+    # 设置是否长内容优先
+    length_function=len
+)
+
+loader = PyMuPDFLoader( …(截断)
+
+----- [34] markdown -----
+### 其他指标
+
+----- [35] markdown -----
+![Snipaste_2025-11-23_19-29-24.png](attachment:Snipaste_2025-11-23_19-29-24.png)
+
+----- [36] code -----
+'''
+传统的 召回率
+Recall = 检索到的相关文档数 / 所有相关文档数
+
+所有相关文档: doc1, doc2, doc6, doc7 (共4个)
+检索到的文档: doc1, doc2, doc3, doc4, doc5
+检索到的相关文档: doc1, doc2 (共2个)
+
+Recall = 2/4 = 0.5
+
+
+1. ROUGE-1
+衡量单个词（unigram）的重叠
+计算生成摘要和参考摘要之间有多少个单词是匹配的
+例如：
+参考摘要："今天天气很好"
+生成摘要："今天天气不错"
+匹配词：今天、天气（2个词匹配）
+2. ROUGE-2
+衡量两个连续词（bigram）的重叠
+更严格，要求词序也要匹配
+例如：
+参考摘要："今天天气很好"
+生成摘要："今天天气不错"
+匹配的bigram："今天天气"（1个bigram匹配）
+3. ROUGE-L
+基于最长公共子序列（LCS）
+不要求连续匹配，但保持词序
+更灵活，能捕捉句子级别的相似性
+
+每个ROUGE指标都包含三个维度：
+Precision（精确率）: 生成文本中有多少内容在参考文本中
+精确率 = 匹配的n-gram数 / 生成文本的n-gram总数
+Recall（召回率）: 参考文本中有多少内容被生成文本覆盖
+召回率 = 匹配的n-gram数 / 参考文本的n-gram总数
+F1-Score（F值）: 精确率和召回率的调和平均
+F1 = 2 × (精确率 × 召回率) / (精确率 + 召回率)
+# scores 的结构大致如下：
+{
+    'rouge-1': {
+        'f': 0.65,      # …(截断)
+
+----- [37] markdown -----
+### 数据标注方法 仅作参考
+
+----- [38] code -----
+#样例
+
+# 文档库
+documents = {
+    "doc1": "领克汽车提供3年或10万公里质保",
+    "doc2": "领克保修期内免费维修",
+    "doc3": "领克汽车外观设计时尚",
+    "doc4": "领克动力系统5年质保",
+    "doc5": "领克汽车价格区间",
+    # ... 更多文档
+}
+
+# 人工标注的测试集
+test_dataset = [
+    {
+        "question": "领克汽车的保修期是多久？",
+        "relevant_docs": ["doc1", "doc2", "doc4"],  # ✅ 人工标注的所有相关文档
+        "retrieved_docs": ["doc1", "doc3", "doc5"]  # 系统检索到的文档
+    },
+    {
+        "question": "领克汽车的外观如何？",
+        "relevant_docs": ["doc3", "doc7", "doc12"],  # ✅ 人工标注
+        "retrieved_docs": ["doc3", "doc1", "doc8"]   # 系统检索
+    }
+]
+
+# 计算召回率
+def calculate_recall(retrieved, relevant):
+    retrieved_set = set(retrieved)
+    relevant_set = set(relevant)
+    tp = len(retrieved_se …(截断)

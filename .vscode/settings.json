@@ -1,0 +1,7 @@
+{
+  "python.defaultInterpreterPath": "D:\\User\\78257\\Desktop\\model3\\.venv_py3_12\\Scripts\\python.exe",
+  "python.terminal.activateEnvironment": true,
+  "code-runner.executorMap": {
+    "python": "$pythonPath -u $fullFileName"
+  }
+}
