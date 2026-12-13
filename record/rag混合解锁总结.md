@@ -41,15 +41,7 @@ docker run -d --name attu -p 3000:3000 -e MILVUS_URL=host.docker.internal:19530 
 
 8.打开浏览器访问 `http://localhost:3000`，在地址栏填 `host.docker.internal:19530`， 进入界面。
 
-9.安装 Python 客户端：用 VS Code 打开项目文件夹，按 `Ctrl+~` 打开终端，在终端中执行：
-
-```
-uv pip install pymilvus
-```
-
-（没有用 uv 环境的话，就用 `pip install pymilvus`）
-
-10.验证连接：新建 `test.py`，粘贴下面的代码并运行，打印出版本号就说明整条链路通了：
+9.验证连接：新建 `test.py`，粘贴下面的代码并运行，打印出版本号就说明链路通了：
 
 ```
 from pymilvus import MilvusClient
