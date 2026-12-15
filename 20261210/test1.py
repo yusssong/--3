@@ -83,7 +83,7 @@ db = Chroma.from_documents( # Chroma本地数据库，建库
 )
 print("入库条数：", db._collection.count()) # 确认是不是真写进去
 
-# 问题->向量，向量与库内比对，返回最像的k=3条
+# 问题->向量，向量与库内比对，返回最像 的k=3条
 # 距离越小越像
 for doc, score in db.similarity_search_with_score("这车是用的什么电池？", k=3): # 问题
     print(f"\n距离 {score:.4f} | 第{doc.metadata['page']}页")
