@@ -1,0 +1,12 @@
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 运行产物（脚本跑起来会自己生成，不用提交）
+.task_outputs/
+.transcripts/
+mineru_output/
+*.log
+
+# 本地配置
+.env
