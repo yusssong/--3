@@ -1,7 +1,18 @@
 {
-  "python.defaultInterpreterPath": "D:\\User\\78257\\Desktop\\model3\\.venv_py3_12\\Scripts\\python.exe",
+  "python.defaultInterpreterPath": "D:\\Student\\GitHub_how\\--3\\dingtalk_agent\\ding_py313\\.venv\\Scripts\\python.exe",
   "python.terminal.activateEnvironment": true,
   "code-runner.executorMap": {
     "python": "$pythonPath -u $fullFileName"
+  },
+  "python-envs.defaultEnvManager": "ms-python.python:system",
+  "files.watcherExclude": {
+    "**/.venv/**": true,
+    "**/venv/**": true,
+    "**/__pycache__/**": true
+  },
+  "search.exclude": {
+    "**/.venv/**": true,
+    "**/venv/**": true,
+    "**/__pycache__/**": true
   }
 }
