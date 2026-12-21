@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 load_dotenv()
 DINGDING_ID = os.getenv("DINGDING_ID")
 DINGDING_SECRET = os.getenv("DINGDING_SECRET")
+
 def setup_logger():
     logger = logging.getLogger()
     handler = logging.StreamHandler()

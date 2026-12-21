@@ -16,17 +16,13 @@ UNID_APP_SECRET = os.getenv("DINGDING_SECRET")
 def get_acctoken():
 
     url = "https://api.dingtalk.com/v1.0/oauth2/accessToken"
-
     header = {
         "Content-Type":"application/json"
-
     }
-
     json_data = {
         "appKey" : UNID_APP_ID,
         "appSecret" : UNID_APP_SECRET
            }
-
     return requests.post(url=url,json=json_data,headers=header).json()
 
 

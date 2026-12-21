@@ -1,4 +1,4 @@
-
+# 模型配置代码-现成小对话模型
 import os
 from pathlib import Path
 
@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 from openai import APIError
 
-load_dotenv(r"C:\Users\guaizi\Desktop\.env")
+load_dotenv(r"D:\User\78257\Desktop\model3\.env")
 
 
 
