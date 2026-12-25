@@ -68,7 +68,7 @@ reply_worker.py（后台线程，订阅 chat:answers）
 
 **注意**：`main.py` 跑起来用的是同一个钉钉应用凭证，之前的 `stream_bot.py` 不要同时开。
 
-## 四、分级工具（老师要求）
+## 四、分级工具
 
 主 Agent 的 `tools` 列表里只有 3 个分类入口：`todo_tools`、`checkin_tools`、`notice_tools`（+2 个记忆工具）。
 
