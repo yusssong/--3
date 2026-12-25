@@ -39,7 +39,7 @@ reply_worker.py（后台线程，订阅 chat:answers）
 
 | 文件 | 作用 |
 |---|---|
-| `unid_acctoken.py` | 你写的 12 个钉钉接口（凭证、待办 4 个、签到、通讯录、机器人消息 3 个、公告） |
+| `unid_acctoken.py` | 12 个钉钉接口（凭证、待办 4 个、签到、通讯录、机器人消息 3 个、公告） |
 | `queue_bus.py` | Redis 广播封装：`publish_task / publish_answer / listen` |
 | `ding_server.py` | 钉钉接入层：收消息 → 入 `chat:tasks` → 立刻回执 |
 | `agent_worker.py` | Agent 工作线程：订阅 `chat:tasks`，跑 deepagent，结果入 `chat:answers` |
