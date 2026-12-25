@@ -1,4 +1,4 @@
-"""
+"""社区发现、GDS、NetworkX
 社区检测（GDS Leiden 优先，NetworkX Louvain 自动降级）
 
 社区检测：把"内部连接紧密、对外连接稀疏"的实体自动分组。

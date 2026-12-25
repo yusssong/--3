@@ -1,5 +1,5 @@
 """
-实体和关系的抽取
+提示词 / 实体和关系的抽取 / json
 """
 import json
 import time
